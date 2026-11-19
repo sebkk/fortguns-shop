@@ -26,7 +26,7 @@
     "@react-google-maps/api": "^2.20.6",
     "@vercel/analytics": "^1.5.0",
     "@vercel/speed-insights": "^1.2.0",
-    "axios": "1.8.4",
+    "axios": "1.21.0",
     "clsx": "^2.1.1",
     "dotenv": "^17.2.1",
     "eslint-plugin-import": "^2.31.0",
@@ -34,13 +34,13 @@
     "html-to-json-parser": "^2.0.1",
     "lodash": "^4.17.21",
     "modern-normalize": "^3.0.1",
-    "next": "15.5.9",
-    "next-intl": "^4.1.0",
-    "nodemailer": "^7.0.10",
+    "next": "15.5.29",
+    "next-intl": "^4.14.9",
+    "nodemailer": "^10.3.1",
     "p-limit": "^7.1.1",
-    "react": "19.2.1",
+    "react": "19.2.9",
     "react-cookie-consent": "^9.0.0",
-    "react-dom": "19.2.1",
+    "react-dom": "19.2.9",
     "react-google-recaptcha-v3": "^1.11.0",
     "react-hook-form": "^7.56.3",
     "schema-dts": "^1.1.5",
@@ -51,13 +51,12 @@
   "devDependencies": {
     "@types/lodash": "^4.17.20",
     "@types/node": "^20.17.52",
-    "@types/nodemailer": "^7.0.4",
     "@types/react": "19.2.0",
     "@types/react-dom": "19.2.0",
     "autoprefixer": "^10.4.21",
     "dotenv-cli": "^10.0.0",
     "eslint": "^8.56.0",
-    "eslint-config-next": "15.5.9",
+    "eslint-config-next": "15.5.29",
     "eslint-config-prettier": "^9.1.0",
     "eslint-plugin-import": "^2.31.0",
     "eslint-plugin-prettier": "^5.1.3",
@@ -75,10 +74,10 @@
   "resolutions": {
     "@types/react": "19.2.0",
     "@types/react-dom": "19.2.0",
-    "axios": "1.8.4"
+    "axios": "1.21.0"
   },
   "overrides": {
-    "axios": "1.8.4"
+    "axios": "1.21.0"
   },
   "packageManager": "pnpm@9.0.0"
 }
