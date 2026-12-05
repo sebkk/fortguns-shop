@@ -11,6 +11,7 @@ import { fields } from '@/constants/pages';
 import { buildLog } from '@/helpers/build/buildLog';
 import { createStableCacheKey } from '@/helpers/cache';
 import { toSectionsArray } from '@/helpers/flexibleContent';
+import { withRetries } from '@/helpers/retry';
 import { IGetPagesParams, IWordPressPageStandard } from '@/types/pages';
 import { TFlexibleContentLayout } from '@/types/sections';
 
@@ -47,11 +48,15 @@ export const getPageContent = async (
 
   try {
     const [page] =
-      (await pagesApi.getPageBySlug<IWordPressPageStandard>(slug, {
-        _fields: fields,
-        status: 'publish',
-        ...params,
-      })) || [];
+      (await withRetries(
+        () =>
+          pagesApi.getPageBySlug<IWordPressPageStandard>(slug, {
+            _fields: fields,
+            status: 'publish',
+            ...params,
+          }),
+        `getPageContent ${slug}`,
+      )) || [];
     const { title, acf } = page || ({} as IWordPressPageStandard);
 
     if (!page && !isProductsOrBrandsPage(slug)) {
@@ -82,16 +87,23 @@ export const getPageContent = async (
       additionalLog: error,
     });
 
-    // Brak wpisu w CMS-ie był już obsłużony wyżej, ale odmowa CMS-a leciała
-    // tędy prosto w notFound. Przy budowaniu całego serwisu Hostinger potrafi
-    // nie odpowiedzieć — i wtedy /marki zapiekało się jako 404, mimo że listę
-    // marek daje WooCommerce i strona miała co pokazać. Taki 404 siedzi potem
-    // w pamięci podręcznej aż do następnej regeneracji.
+    // Tu trafia wyłącznie odmowa CMS-a — brak wpisu obsłużyliśmy wyżej.
+    //
+    // Wcześniej leciało stąd notFound i to był najgorszy możliwy wybór: przy
+    // budowaniu całego serwisu Hostinger potrafi nie odpowiedzieć, a wtedy
+    // istniejąca strona zapiekała się jako nieistniejąca na całe wdrożenie.
+    // Tak zniknęły naraz /kontakt, /regulamin, polityka prywatności i
+    // najczęstsze pytania — przy ponowieniu CMS odpowiadał normalnie.
+    //
+    // Lista marek i listing produktów mają treść z WooCommerce, więc radzą
+    // sobie bez CMS-a. Reszta nie ma czym się zastąpić, a pusta strona
+    // udająca poprawną jest gorsza niż nieudane wdrożenie: wdrożenie zostaje
+    // przy ostatniej działającej wersji, zapieczony 404 zostaje w Google.
     if (isProductsOrBrandsPage(slug)) {
       return EMPTY_CONTENT;
     }
 
-    return notFound();
+    throw error;
   }
 };
 

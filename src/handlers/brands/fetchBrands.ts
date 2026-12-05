@@ -5,6 +5,7 @@ import { AxiosResponse } from 'axios';
 import customAPI from '@/api/custom';
 import { CMS_DATA_REVALIDATE } from '@/constants/cache';
 import { createStableCacheKey } from '@/helpers/cache';
+import { withRetries } from '@/helpers/retry';
 import { IBrand, IGetBrandsParams, IGroupedBrands } from '@/types/brands';
 
 const groupBrandsByFirstLetter = (brands: IBrand[]): IGroupedBrands[] => {
@@ -28,38 +29,6 @@ const groupBrandsByFirstLetter = (brands: IBrand[]): IGroupedBrands[] => {
       letter,
       brands: grouped[letter].sort((a, b) => a.name.localeCompare(b.name)),
     }));
-};
-
-const RETRY_DELAYS_MS = [400, 1200, 3000];
-
-/**
- * CMS na Hostingerze odmawia pojedynczych zapytań, gdy budowanie serwisu
- * odpytuje go setki razy. Trzy podejścia z rosnącą przerwą wystarczały za
- * każdym razem, gdy to sprawdzałem.
- */
-const withRetries = async <T>(
-  run: () => Promise<T>,
-  name: string,
-): Promise<T> => {
-  let lastError: unknown;
-
-  for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt += 1) {
-    try {
-      return await run();
-    } catch (error) {
-      lastError = error;
-
-      const delay = RETRY_DELAYS_MS[attempt];
-
-      if (delay === undefined) break;
-
-      console.error(`${name}: podejście ${attempt + 1} nieudane, ponawiam`);
-
-      await new Promise((resolve) => setTimeout(resolve, delay));
-    }
-  }
-
-  throw lastError;
 };
 
 export const fetchBrands = async ({
