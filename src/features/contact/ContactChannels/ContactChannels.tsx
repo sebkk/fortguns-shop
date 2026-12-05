@@ -69,6 +69,7 @@ export const ContactChannels = () => {
           </Typography>
           <span className={styles['channel-hint']}>
             Nowości w ofercie i okazje z rynku wtórnego, zanim trafią na stronę.
+            Twój numer telefonu będzie widoczny dla innych uczestników grupy.
           </span>
         </Link>
       )}

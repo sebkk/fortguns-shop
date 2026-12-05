@@ -36,7 +36,11 @@ export const generateMetadata = async ({
 
   const { name: brandName, description: brandDescription } = brand || {};
 
-  const metadata = buildBrandMetadata(brandName, brandDescription);
+  const metadata = buildBrandMetadata(
+    brandName,
+    brandDescription,
+    totalProducts,
+  );
 
   return withCanonical(
     {

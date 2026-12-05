@@ -46,8 +46,8 @@ export const globalinfos: GlobalInfos = {
     },
     {
       "title": "E-mail",
-      "href": "sklep@fortguns.pl",
-      "label": "sklep@fortguns.pl",
+      "href": "biuro@fortguns.pl",
+      "label": "biuro@fortguns.pl",
       "icon": {
         "type": "",
         "value": ""

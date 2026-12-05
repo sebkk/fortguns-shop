@@ -1,17 +1,49 @@
 'use client';
 
+import { useEffect, useRef, useState } from 'react';
+
 import { useTranslations } from 'next-intl';
 import CookieConsent from 'react-cookie-consent';
 
+import {
+  clearAnalyticsCookies,
+  CONSENT_ACCEPTED,
+  CONSENT_COOKIE_NAME,
+  CONSENT_DECLINED,
+  notifyConsentChange,
+  OPEN_COOKIE_SETTINGS_EVENT,
+} from '@/helpers/consent';
+import { useConsent } from '@/hooks/useConsent';
 import { useGoogleAnalytics } from '@/hooks/useGoogleAnalytics';
+import { Link } from '@/i18n/navigation';
 
 const CookieConsentComponent = () => {
   const t = useTranslations();
-  const { updateConsent, trackEvent } = useGoogleAnalytics();
+  const { updateConsent } = useGoogleAnalytics();
+  const consent = useConsent();
+
+  // Stan sprzed ostatniego kliknięcia – biblioteka zapisuje nową wartość
+  // cookie, zanim wywoła onDecline, więc trzymamy poprzednią sami.
+  const consentRef = useRef(consent);
+  consentRef.current = consent;
+
+  // „Ustawienia cookies” w stopce pokazują baner ponownie, także gdy decyzja
+  // już zapadła.
+  const [reopened, setReopened] = useState(false);
+
+  useEffect(() => {
+    const handleOpen = () => setReopened(true);
+
+    window.addEventListener(OPEN_COOKIE_SETTINGS_EVENT, handleOpen);
+
+    return () =>
+      window.removeEventListener(OPEN_COOKIE_SETTINGS_EVENT, handleOpen);
+  }, []);
 
   return (
     <CookieConsent
       location='bottom'
+      visible={reopened ? 'show' : 'byCookieValue'}
       buttonText={t('cookieConsentAccept')}
       declineButtonText={t('cookieConsentDecline')}
       enableDeclineButton
@@ -51,21 +83,37 @@ const CookieConsentComponent = () => {
         transition: 'all 0.2s ease',
       }}
       expires={365}
-      cookieName='fortguns-cookie-consent'
-      cookieValue='accepted'
-      declineCookieValue='declined'
+      cookieName={CONSENT_COOKIE_NAME}
+      cookieValue={CONSENT_ACCEPTED}
+      declineCookieValue={CONSENT_DECLINED}
       onAccept={() => {
-        // Enable Google Analytics tracking
-        updateConsent('granted');
-        trackEvent('cookie_consent', 'user_interaction', 'accepted');
+        setReopened(false);
+        // Google Analytics i mapa nasłuchują tej zmiany i dopiero teraz się ładują.
+        notifyConsentChange(CONSENT_ACCEPTED);
       }}
       onDecline={() => {
-        // Disable Google Analytics tracking
-        updateConsent('denied');
-        trackEvent('cookie_consent', 'user_interaction', 'declined');
+        setReopened(false);
+
+        if (consentRef.current === CONSENT_ACCEPTED) {
+          // Wycofanie wcześniejszej zgody: skrypt Google jest już w pamięci
+          // strony, więc wyłączamy go, kasujemy jego pliki i przeładowujemy.
+          updateConsent('denied');
+          clearAnalyticsCookies();
+          window.location.reload();
+
+          return;
+        }
+
+        notifyConsentChange(CONSENT_DECLINED);
       }}
     >
-      {t('cookieConsentMessage')}
+      {t('cookieConsentMessage')}{' '}
+      <Link
+        href='/polityka-prywatnosci'
+        style={{ color: '#dddddd', textDecoration: 'underline' }}
+      >
+        {t('cookieConsentPolicyLink')}
+      </Link>
     </CookieConsent>
   );
 };

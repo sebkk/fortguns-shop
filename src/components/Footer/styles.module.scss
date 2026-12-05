@@ -53,6 +53,25 @@
   }
 }
 
+.footer-nav-button {
+  cursor: pointer;
+
+  border: none;
+  background: none;
+
+  padding: 0;
+
+  font: inherit;
+  text-align: left;
+}
+
+.footer-socials-note {
+  margin-top: to-rem(12);
+  max-width: to-rem(280);
+
+  color: $color-text-dark;
+}
+
 .footer-nav {
   display: grid;
   position: relative;

@@ -16,6 +16,8 @@ interface ISocialsSectionProps {
 export const SocialsSection = ({ footer, socials }: ISocialsSectionProps) => {
   const { title } = footer || {};
 
+  const hasWhatsAppGroup = socials.some(({ type }) => type === 'whatsapp');
+
   return (
     <div>
       <Typography className={styles['footer-nav-heading']} tag='h6'>
@@ -46,6 +48,12 @@ export const SocialsSection = ({ footer, socials }: ISocialsSectionProps) => {
           </li>
         ))}
       </ul>
+      {hasWhatsAppGroup && (
+        <Typography fontSize='sm' className={styles['footer-socials-note']}>
+          W grupie WhatsApp Twój numer telefonu jest widoczny dla innych
+          uczestników grupy.
+        </Typography>
+      )}
     </div>
   );
 };

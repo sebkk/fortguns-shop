@@ -5,3 +5,48 @@
     border-radius: to-rem($radius-lg);
   }
 }
+
+// Zaślepka w miejscu mapy, dopóki nie ma zgody – te same wymiary i ramka,
+// żeby układ sekcji nie skakał po wczytaniu mapy.
+.map-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: to-rem(16);
+
+  outline: to-rem(1) solid $color-accent-dark;
+  @include box-shadow();
+  border-radius: to-rem($radius-lg);
+  background-color: $color-background-default;
+
+  padding: to-rem(24);
+  text-align: center;
+}
+
+.map-placeholder-text {
+  max-width: to-rem(420);
+  color: $color-text-dark;
+  font-size: to-rem(14);
+  line-height: 1.5;
+}
+
+.map-placeholder-button {
+  cursor: pointer;
+
+  border: to-rem(1) solid $color-border-brass-light;
+  border-radius: to-rem(4);
+  background: transparent;
+
+  padding: to-rem(8) to-rem(16);
+
+  color: $color-text-default;
+  font: inherit;
+  font-size: to-rem(14);
+
+  &:hover,
+  &:focus-visible {
+    border-color: $color-primary-light;
+    color: $color-primary-light;
+  }
+}
