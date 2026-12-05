@@ -30,6 +30,38 @@ const groupBrandsByFirstLetter = (brands: IBrand[]): IGroupedBrands[] => {
     }));
 };
 
+const RETRY_DELAYS_MS = [400, 1200, 3000];
+
+/**
+ * CMS na Hostingerze odmawia pojedynczych zapytań, gdy budowanie serwisu
+ * odpytuje go setki razy. Trzy podejścia z rosnącą przerwą wystarczały za
+ * każdym razem, gdy to sprawdzałem.
+ */
+const withRetries = async <T>(
+  run: () => Promise<T>,
+  name: string,
+): Promise<T> => {
+  let lastError: unknown;
+
+  for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt += 1) {
+    try {
+      return await run();
+    } catch (error) {
+      lastError = error;
+
+      const delay = RETRY_DELAYS_MS[attempt];
+
+      if (delay === undefined) break;
+
+      console.error(`${name}: podejście ${attempt + 1} nieudane, ponawiam`);
+
+      await new Promise((resolve) => setTimeout(resolve, delay));
+    }
+  }
+
+  throw lastError;
+};
+
 export const fetchBrands = async ({
   params = {},
 }: {
@@ -42,49 +74,46 @@ export const fetchBrands = async ({
 }> => {
   let brands: IBrand[] = [];
 
-  try {
-    const { data: firstPageData, headers } = await customAPI.getBrands(params);
+  const { data: firstPageData, headers } = await withRetries(
+    () => customAPI.getBrands(params),
+    'fetchBrands',
+  );
 
-    const totalBrands = parseInt(headers['x-wp-total'] || '0', 10);
-    const totalPages = parseInt(headers['x-wp-totalpages'] || '0', 10);
+  const totalBrands = parseInt(headers['x-wp-total'] || '0', 10);
+  const totalPages = parseInt(headers['x-wp-totalpages'] || '0', 10);
 
-    if (totalPages > 1) {
-      brands = [...firstPageData];
+  if (totalPages > 1) {
+    brands = [...firstPageData];
 
-      const remainingPages = Array.from(
-        { length: totalPages - 1 },
-        (_, i) => i + 2,
-      );
+    const remainingPages = Array.from(
+      { length: totalPages - 1 },
+      (_, i) => i + 2,
+    );
 
-      const remainingPagesData = await Promise.all(
-        remainingPages.map((page) => customAPI.getBrands({ ...params, page })),
-      );
+    const remainingPagesData = await Promise.all(
+      remainingPages.map((page) =>
+        withRetries(
+          () => customAPI.getBrands({ ...params, page }),
+          `fetchBrands strona ${page}`,
+        ),
+      ),
+    );
 
-      remainingPagesData.forEach((response: AxiosResponse<IBrand[]>) => {
-        brands = [...brands, ...response.data];
-      });
-    } else {
-      brands = firstPageData;
-    }
-
-    const groupedBrands = groupBrandsByFirstLetter(brands);
-
-    return {
-      brands,
-      groupedBrands,
-      totalPages,
-      totalBrands,
-    };
-  } catch (error) {
-    console.error('Error fetching brands:', error);
-
-    return {
-      brands,
-      groupedBrands: [],
-      totalPages: 0,
-      totalBrands: 0,
-    };
+    remainingPagesData.forEach((response: AxiosResponse<IBrand[]>) => {
+      brands = [...brands, ...response.data];
+    });
+  } else {
+    brands = firstPageData;
   }
+
+  const groupedBrands = groupBrandsByFirstLetter(brands);
+
+  return {
+    brands,
+    groupedBrands,
+    totalPages,
+    totalBrands,
+  };
 };
 
 const cachedFetchBrandsRequest = unstable_cache(
@@ -92,7 +121,10 @@ const cachedFetchBrandsRequest = unstable_cache(
     fetchBrands({
       params: JSON.parse(paramsCacheKey) as IGetBrandsParams,
     }),
-  ['brands-list'],
+  // Przyrostek unieważnia wpisy sprzed poprawki: Data Cache Vercela przeżywa
+  // wdrożenia, a klucz nie zależy od kodu, więc zapisana pusta lista marek
+  // siedziałaby tam dalej mimo naprawy.
+  ['brands-list-v2'],
   {
     revalidate: CMS_DATA_REVALIDATE,
     tags: ['brands'],
@@ -104,5 +136,23 @@ export const cachedFetchBrands = async ({
 }: {
   params?: IGetBrandsParams;
 } = {}) => {
-  return await cachedFetchBrandsRequest(createStableCacheKey(params));
+  try {
+    return await cachedFetchBrandsRequest(createStableCacheKey(params));
+  } catch (error) {
+    // Wcześniej pustą listę oddawał sam fetchBrands — i unstable_cache zapisywał
+    // ją na pół godziny, a Data Cache Vercela przeżywa wdrożenia. Jedna odmowa
+    // CMS-a zostawiała /marki bez ani jednej marki: strona wyglądała na
+    // kompletną, wracała z kodem 200 i nie prowadziła już do żadnej z 89 stron
+    // marek. Błąd musi wylecieć z funkcji opakowanej pamięcią, żeby nic się nie
+    // zapisało; dopiero tutaj zamieniamy go na pustą odpowiedź, więc następne
+    // wejście próbuje od nowa.
+    console.error('Nie udało się pobrać marek:', error);
+
+    return {
+      brands: [] as IBrand[],
+      groupedBrands: [] as IGroupedBrands[],
+      totalPages: 0,
+      totalBrands: 0,
+    };
+  }
 };
