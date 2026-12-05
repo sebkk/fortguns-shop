@@ -21,6 +21,20 @@ interface IGetPageContentResponse {
   sections: TFlexibleContentLayout[];
 }
 
+/**
+ * Listing produktów i lista marek biorą treść z WooCommerce, a z CMS-a tylko
+ * nagłówek i sekcje dodatkowe. Brak wpisu w CMS-ie nie czyni z nich stron
+ * nieistniejących.
+ */
+const isProductsOrBrandsPage = (slug: string) =>
+  PATHNAMES[NAVIGATION_ROUTE.PRODUCTS_LISTING][DEFAULT_LOCALE].includes(slug) ||
+  PATHNAMES[NAVIGATION_ROUTE.BRANDS][DEFAULT_LOCALE].includes(slug);
+
+const EMPTY_CONTENT: IGetPageContentResponse = {
+  pageTitle: '',
+  sections: [],
+};
+
 export const getPageContent = async (
   slug: string,
   params: IGetPagesParams = {},
@@ -40,12 +54,7 @@ export const getPageContent = async (
       })) || [];
     const { title, acf } = page || ({} as IWordPressPageStandard);
 
-    const isProductsOrBrandsPage =
-      PATHNAMES[NAVIGATION_ROUTE.PRODUCTS_LISTING][DEFAULT_LOCALE].includes(
-        slug,
-      ) || PATHNAMES[NAVIGATION_ROUTE.BRANDS][DEFAULT_LOCALE].includes(slug);
-
-    if (!page && !isProductsOrBrandsPage) {
+    if (!page && !isProductsOrBrandsPage(slug)) {
       return notFound();
     }
 
@@ -72,6 +81,15 @@ export const getPageContent = async (
       functionName: 'getPageContent',
       additionalLog: error,
     });
+
+    // Brak wpisu w CMS-ie był już obsłużony wyżej, ale odmowa CMS-a leciała
+    // tędy prosto w notFound. Przy budowaniu całego serwisu Hostinger potrafi
+    // nie odpowiedzieć — i wtedy /marki zapiekało się jako 404, mimo że listę
+    // marek daje WooCommerce i strona miała co pokazać. Taki 404 siedzi potem
+    // w pamięci podręcznej aż do następnej regeneracji.
+    if (isProductsOrBrandsPage(slug)) {
+      return EMPTY_CONTENT;
+    }
 
     return notFound();
   }
