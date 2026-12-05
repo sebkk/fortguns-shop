@@ -80,11 +80,7 @@
   "Required": "Pole jest wymagane",
   "infoBarAriaLabel": "Informacje",
   "closeInfoBar": "Zamknij pasek informacyjny",
-  "cookieConsentMessage": "Używamy niezbędnych plików cookies, żeby strona działała. Za Twoją zgodą użyjemy też Google Analytics (statystyki odwiedzin) i wyświetlimy mapę Google. Zgodę możesz w każdej chwili zmienić w „Ustawieniach cookies” na dole strony.",
-  "cookieConsentPolicyLink": "Polityka prywatności",
-  "cookieSettings": "Ustawienia cookies",
-  "mapConsentText": "Mapa Google wczytuje się dopiero za Twoją zgodą – jej wyświetlenie przekazuje Google Twój adres IP.",
-  "mapConsentButton": "Pokaż mapę",
+  "cookieConsentMessage": "Ta strona używa plików cookie, aby zapewnić najlepsze doświadczenia użytkownika. Kontynuując przeglądanie strony, wyrażasz zgodę na używanie plików cookie zgodnie z naszą polityką prywatności.",
   "cookieConsentAccept": "Akceptuję",
   "cookieConsentDecline": "Odrzuć"
 }

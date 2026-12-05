@@ -1,4 +1,3 @@
-import { CookieSettingsButton } from '@/components/CookieSettingsButton';
 import { Link } from '@/components/Link';
 import { Typography } from '@/components/Typography';
 import { FooterElement } from '@/types/footer';
@@ -27,13 +26,6 @@ export const NavigationSection = ({ footer }: INavigationSectionProps) => {
             </Typography>
           </li>
         ))}
-        <li>
-          <Typography tag='span'>
-            <CookieSettingsButton
-              className={`${styles['footer-nav-link']} ${styles['footer-nav-button']}`}
-            />
-          </Typography>
-        </li>
       </ul>
     </div>
   );
